@@ -1,0 +1,63 @@
+`timescale 1ns/10ps
+module tb_ram_selfcheck;
+    reg         clk = 0;
+    reg         we = 0, re = 0;
+    reg  [7:0]  waddr = 0, raddr = 0;
+    reg  [31:0] wdata = 0;
+    wire [31:0] rdata;
+    reg  [31:0] expected;
+    integer i, errors, tested, fd;
+
+    always #5 clk = ~clk;
+
+    ram_dp #(.DataWidth(32), .DataDepth(256), .AddrWidth(8)) dut (
+        .write_clk(clk), .write_en(we), .write_addr(waddr),
+        .write_data(wdata), .write_mask(32'h0),
+        .read_clk(clk), .read_en(re), .read_addr(raddr), .read_data(rdata)
+    );
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_ram_selfcheck);
+        errors = 0;
+        tested = 0;
+        fd = $fopen("mem_test_report.txt", "w");
+
+        // Step 1: write all 256 locations
+        for (i = 0; i < 256; i = i + 1) begin
+            @(negedge clk);
+            we = 1; waddr = i; wdata = i;
+        end
+        @(negedge clk); we = 0;
+
+        // Step 2 and 3: read sequentially and check
+        for (i = 0; i < 256; i = i + 1) begin
+            @(negedge clk);
+            re = 1; raddr = i;
+            @(posedge clk);
+            #1;
+            expected = i;
+            tested = tested + 1;
+            if (rdata !== expected) begin
+                errors = errors + 1;
+                $display("MISMATCH addr=%0d expected=%h received=%h", i, expected, rdata);
+                $fdisplay(fd, "MISMATCH addr=%0d expected=%h received=%h", i, expected, rdata);
+            end
+        end
+        @(negedge clk); re = 0;
+
+        $display("--------------------------------");
+        $display("MEMORY TEST COMPLETE");
+        $display("Addresses tested : %0d", tested);
+        $display("Errors           : %0d", errors);
+        $display("RESULT           : %0s", (errors == 0) ? "PASS" : "FAIL");
+        $display("--------------------------------");
+
+        $fdisplay(fd, "MEMORY TEST COMPLETE");
+        $fdisplay(fd, "Addresses tested : %0d", tested);
+        $fdisplay(fd, "Errors           : %0d", errors);
+        $fdisplay(fd, "RESULT           : %0s", (errors == 0) ? "PASS" : "FAIL");
+        $fclose(fd);
+        $finish;
+    end
+endmodule
