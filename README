@@ -1,0 +1,25 @@
+# 32-bit x 256 Dual-Port RAM Verification
+
+Assignment 3: Dual-Port RAM and Memory Verification.
+
+RAM source: https://github.com/s-bear/verilog-basics by Samuel B. Powell (see LICENSE).
+Port A = write port, Port B = read port. Note: `ram_dp` has one write-only and one
+read-only port (simple dual-port).
+
+## Files
+- `ram_dp.v`, `ram_dp_generic.v`: RAM from the source repository (unchanged)
+- `tb_ram_basic.v`: write/read demonstration and read latency
+- `tb_ram_selfcheck.v`: self-checking test of all 256 locations
+
+## Run (Icarus Verilog)
+    iverilog -g2012 ram_dp.v ram_dp_generic.v tb_ram_basic.v -o basic && vvp basic
+    iverilog -g2012 ram_dp.v ram_dp_generic.v tb_ram_selfcheck.v -o check && vvp check
+
+## Read latency
+The read is synchronous. Address 0x10 is applied at 30 ns and the data appears at the
+35 ns rising clock edge, so the latency is 1 clock cycle.
+
+## Result
+    Addresses tested : 256
+    Errors           : 0
+    RESULT           : PASS
